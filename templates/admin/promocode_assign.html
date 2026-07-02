@@ -1,0 +1,118 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'jalaram_admin:index' %}">Home</a>
+  &rsaquo; <a href="{% url 'jalaram_admin:shop_promocode_changelist' %}">Promo Codes</a>
+  &rsaquo; <a href="{% url 'jalaram_admin:shop_promocode_change' promo.pk %}">{{ promo.code }}</a>
+  &rsaquo; Assign to Products
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .pa-card  { background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:1.25rem; }
+  .pa-head  { padding:.75rem 1rem;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:1rem;flex-wrap:wrap; }
+  .pa-badge { padding:.3rem .8rem;border-radius:999px;font-size:.8rem;font-weight:700;background:#1B3A5C22;color:#1B3A5C; }
+  .pa-search{ width:100%;padding:.5rem .85rem;border:1px solid #cbd5e1;border-radius:6px;font-size:.9rem;box-sizing:border-box; }
+  .pa-list  { max-height:520px;overflow-y:auto; }
+  .pa-row   { display:flex;align-items:center;padding:.55rem 1rem;border-bottom:1px solid #f8fafc;cursor:pointer;transition:background .1s; }
+  .pa-row:last-child { border-bottom:none; }
+  .pa-row:hover { background:#f8fafc; }
+  .pa-row input { margin-right:.75rem;width:16px;height:16px;accent-color:#1B3A5C;cursor:pointer;flex-shrink:0; }
+  .pa-name  { font-weight:600;color:#1e293b; }
+  .pa-meta  { font-size:.8rem;color:#94a3b8;margin-left:.5rem; }
+  .pa-warn  { font-size:.75rem;color:#d97706;margin-left:.5rem; }
+  .pa-actions { display:flex;gap:.75rem;align-items:center;flex-wrap:wrap; }
+  .pa-btn   { padding:.55rem 1.4rem;background:#1B3A5C;color:#fff;border:none;border-radius:6px;font-weight:700;font-size:.9rem;cursor:pointer; }
+  .pa-btn:hover { background:#162f4d; }
+  .pa-cancel{ padding:.55rem 1rem;background:#f1f5f9;color:#374151;border:none;border-radius:6px;font-weight:600;font-size:.9rem;cursor:pointer;text-decoration:none; }
+  .pa-count { font-size:.85rem;color:#64748b; }
+</style>
+
+<div style="max-width:860px">
+
+  <!-- Promo summary -->
+  <div class="pa-card" style="padding:1rem">
+    <strong style="font-size:1.1rem;color:#1B3A5C">{{ promo.code }}</strong>
+    <span class="pa-badge">{{ promo.discount }}% off</span>
+    {% if promo.description %}<span style="color:#64748b;font-size:.9rem">{{ promo.description }}</span>{% endif %}
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="pa-card">
+      <div class="pa-head">
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+          <input type="checkbox" id="pa-select-all" style="width:16px;height:16px;accent-color:#1B3A5C">
+          <span style="font-weight:600">Select / deselect all</span>
+        </label>
+        <span class="pa-count" id="pa-count">{{ products|length }} products</span>
+        <input type="text" id="pa-search" class="pa-search" placeholder="Search by name, brand or category…" style="flex:1;min-width:200px">
+      </div>
+
+      <div class="pa-list" id="pa-list">
+        {% for p in products %}
+        <label class="pa-row" data-name="{{ p.name|lower }} {{ p.brand|lower }} {{ p.category|lower }}">
+          <input type="checkbox" name="products" value="{{ p.slug }}"
+                 {% if p.slug in assigned %}checked{% endif %}>
+          <span class="pa-name">{{ p.name }}</span>
+          <span class="pa-meta">{{ p.brand }}</span>
+          <span class="pa-meta">₹{{ p.price }}</span>
+          {% if p.promo_code and p.promo_code != promo.code %}
+            <span class="pa-warn">⚠ currently uses {{ p.promo_code }}</span>
+          {% endif %}
+        </label>
+        {% empty %}
+        <p style="padding:1rem;color:#64748b">No products found.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pa-actions">
+      <button type="submit" class="pa-btn">Save assignments</button>
+      <a href="{% url 'jalaram_admin:shop_promocode_change' promo.pk %}" class="pa-cancel">Cancel</a>
+      <span class="pa-count" id="pa-selected-count"></span>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const search   = document.getElementById('pa-search');
+  const selAll   = document.getElementById('pa-select-all');
+  const list     = document.getElementById('pa-list');
+  const rows     = Array.from(list.querySelectorAll('.pa-row'));
+  const countEl  = document.getElementById('pa-selected-count');
+
+  function updateCounts() {
+    const visible  = rows.filter(r => r.style.display !== 'none');
+    const checked  = rows.filter(r => r.querySelector('input').checked);
+    document.getElementById('pa-count').textContent = visible.length + ' products';
+    countEl.textContent = checked.length + ' selected';
+    selAll.indeterminate = false;
+    const visChecked = visible.filter(r => r.querySelector('input').checked).length;
+    if (visChecked === 0) selAll.checked = false;
+    else if (visChecked === visible.length) selAll.checked = true;
+    else selAll.indeterminate = true;
+  }
+
+  search.addEventListener('input', function () {
+    const q = this.value.toLowerCase();
+    rows.forEach(r => {
+      r.style.display = r.dataset.name.includes(q) ? '' : 'none';
+    });
+    updateCounts();
+  });
+
+  selAll.addEventListener('change', function () {
+    rows.filter(r => r.style.display !== 'none')
+        .forEach(r => { r.querySelector('input').checked = this.checked; });
+    updateCounts();
+  });
+
+  list.addEventListener('change', updateCounts);
+  updateCounts();
+})();
+</script>
+{% endblock %}

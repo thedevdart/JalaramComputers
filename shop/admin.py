@@ -299,16 +299,59 @@ class PromoCodeAdmin(admin.ModelAdmin):
     list_editable = ('is_active',)
     search_fields = ('code', 'description')
     ordering = ('code',)
+    readonly_fields = ('assigned_products',)
 
     fieldsets = (
         ('Promo Code', {
             'fields': ('code', 'discount', 'description', 'is_active'),
-            'description': (
-                'Create the code here, then go to a Product and select it '
-                'from the Promo Code dropdown — the discount % fills automatically.'
-            ),
+        }),
+        ('Assigned Products', {
+            'fields': ('assigned_products',),
+            'description': 'Products currently using this promo code.',
         }),
     )
+
+    def get_urls(self):
+        return [
+            path(
+                '<int:pk>/assign-products/',
+                self.admin_site.admin_view(self.assign_products_view),
+                name='shop_promocode_assign',
+            ),
+        ] + super().get_urls()
+
+    def assign_products_view(self, request, pk):
+        from django.http import HttpResponseRedirect
+        promo = get_object_or_404(PromoCode, pk=pk)
+
+        if request.method == 'POST':
+            selected = set(request.POST.getlist('products'))
+            currently = set(Product.objects.filter(promo_code=promo.code).values_list('slug', flat=True))
+            to_add = selected - currently
+            to_remove = currently - selected
+            if to_add:
+                Product.objects.filter(slug__in=to_add).update(
+                    promo_code=promo.code, promo_discount=promo.discount,
+                )
+            if to_remove:
+                Product.objects.filter(slug__in=to_remove).update(promo_code='', promo_discount=0)
+            self.message_user(
+                request,
+                f'{promo.code}: {len(to_add)} product(s) assigned, {len(to_remove)} removed.',
+            )
+            return HttpResponseRedirect(reverse('jalaram_admin:shop_promocode_change', args=[pk]))
+
+        all_products = Product.objects.all().order_by('name')
+        assigned = set(Product.objects.filter(promo_code=promo.code).values_list('slug', flat=True))
+        ctx = {
+            **self.admin_site.each_context(request),
+            'title': f'Assign "{promo.code}" to Products',
+            'promo': promo,
+            'products': all_products,
+            'assigned': assigned,
+            'opts': self.model._meta,
+        }
+        return render(request, 'admin/promocode_assign.html', ctx)
 
     @admin.display(description='Discount')
     def discount_display(self, obj):
@@ -317,6 +360,25 @@ class PromoCodeAdmin(admin.ModelAdmin):
     @admin.display(description='Products using this')
     def product_count(self, obj):
         return Product.objects.filter(promo_code=obj.code).count()
+
+    @admin.display(description='Assigned products')
+    def assigned_products(self, obj):
+        if not obj.pk:
+            return 'Save the promo code first, then assign it to products.'
+        url = reverse('jalaram_admin:shop_promocode_assign', args=[obj.pk])
+        products = Product.objects.filter(promo_code=obj.code).order_by('name')
+        btn = format_html(
+            '<a href="{}" class="button" style="margin-top:.5rem;display:inline-block">'
+            'Assign / manage products →</a>', url,
+        )
+        if not products.exists():
+            return format_html('<p style="color:#64748b">No products assigned yet.</p>{}', btn)
+        rows = format_html_join(
+            mark_safe(''),
+            '<li>{} <span style="color:#94a3b8">— {}% off</span></li>',
+            [(p.name, p.promo_discount) for p in products],
+        )
+        return format_html('<ul style="margin:.25rem 0 .75rem;padding-left:1.2rem">{}</ul>{}', rows, btn)
 
 
 # ── Products ───────────────────────────────────────────────────────────────
