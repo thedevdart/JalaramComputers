@@ -16,15 +16,25 @@ function stars(rating) {
 
 function galleryHTML(p) {
   const imgs = (p.images && p.images.length ? p.images : [p.imageUrl, p.imageUrl2, p.imageUrl3, p.imageUrl4]).filter(Boolean);
-  const main = imgs[0]
+  const hasImage = imgs.length > 0;
+  const main = hasImage
     ? `<img id="pd-main" src="${esc(imgs[0])}" alt="${esc(p.name)}">`
-    : `<iconify-icon icon="${esc(p.imageIcon || 'lucide:box')}"></iconify-icon>`;
+    : p.videoUrl
+      ? `<video id="pd-main" controls preload="metadata" playsinline src="${esc(p.videoUrl)}"></video>`
+      : `<iconify-icon icon="${esc(p.imageIcon || 'lucide:box')}"></iconify-icon>`;
   const badge = p.badge ? `<span class="product-card__badge product-card__badge--gold">${esc(p.badge)}</span>` : '';
-  const thumbs = imgs.length > 1
-    ? `<div class="jc-product__thumbs">${imgs.slice(0, 4).map((src, i) =>
-        `<div class="jc-product__thumb${i === 0 ? ' is-active' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></div>`).join('')}</div>`
+  const thumbItems = imgs.slice(0, 4).map((src, i) =>
+    `<div class="jc-product__thumb${i === 0 ? ' is-active' : ''}" data-type="image" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></div>`);
+  if (p.videoUrl) {
+    thumbItems.push(`<div class="jc-product__thumb jc-product__thumb--video${hasImage ? '' : ' is-active'}" data-type="video" data-src="${esc(p.videoUrl)}">
+      ${imgs[0] ? `<img src="${esc(imgs[0])}" alt="">` : ''}
+      <iconify-icon icon="lucide:play-circle" class="jc-product__play"></iconify-icon>
+    </div>`);
+  }
+  const thumbs = thumbItems.length > 1
+    ? `<div class="jc-product__thumbs">${thumbItems.join('')}</div>`
     : '';
-  return `<div class="jc-product__gallery"><div class="jc-product__stage">${main}${badge}</div>${thumbs}</div>`;
+  return `<div class="jc-product__gallery"><div class="jc-product__stage"><div id="pd-stage-media">${main}</div>${badge}</div>${thumbs}</div>`;
 }
 
 function specsHTML(p) {
@@ -85,10 +95,6 @@ function render(p, all) {
 
     ${p.details ? `<div class="jc-product__overview"><h2>Product <em style="color:var(--navy);font-style:italic">Overview</em></h2><p>${esc(p.details)}</p></div>` : ''}
 
-    ${p.videoUrl ? `<div class="jc-product__overview"><h2>Product <em style="color:var(--navy);font-style:italic">Video</em></h2>
-      <video controls preload="metadata" playsinline src="${esc(p.videoUrl)}"
-        style="width:100%;max-width:880px;margin-top:1rem;border-radius:14px;background:#000;display:block"></video></div>` : ''}
-
     <div class="jc-recommended">
       <div class="jc-head"><div><span class="jc-kicker">Complementary Gear</span><h2 class="jc-title">You Might <em>Also Like</em></h2></div>
         <a href="/shop" class="jc-link">Explore Collection <iconify-icon icon="lucide:arrow-right"></iconify-icon></a></div>
@@ -96,18 +102,25 @@ function render(p, all) {
     </div>
   </div>`;
 
-  // Gallery thumbnails
-  const main = document.getElementById('pd-main');
+  // Gallery thumbnails — swap the stage between an image and the product video
+  const stageMedia = document.getElementById('pd-stage-media');
   root.querySelectorAll('.jc-product__thumb').forEach((t) => t.addEventListener('click', () => {
-    if (main) main.src = t.dataset.src;
     root.querySelectorAll('.jc-product__thumb').forEach((x) => x.classList.toggle('is-active', x === t));
+    if (t.dataset.type === 'video') {
+      stageMedia.innerHTML = `<video id="pd-main" controls preload="metadata" playsinline src="${esc(t.dataset.src)}"></video>`;
+    } else {
+      stageMedia.innerHTML = `<img id="pd-main" src="${esc(t.dataset.src)}" alt="${esc(p.name)}">`;
+    }
   }));
 
   // Quantity + add to cart
   const qtyInput = document.getElementById('qty-input');
-  const qty = () => Math.max(1, parseInt(qtyInput.value, 10) || 1);
+  const stockCap = (p.stock || 0) > 0 ? p.stock : Infinity;
+  if (Number.isFinite(stockCap)) qtyInput.max = String(stockCap);
+  const qty = () => Math.min(Math.max(1, parseInt(qtyInput.value, 10) || 1), stockCap);
+  qtyInput.addEventListener('change', () => { qtyInput.value = qty(); });
   document.getElementById('qty-dec').addEventListener('click', () => { qtyInput.value = Math.max(1, qty() - 1); });
-  document.getElementById('qty-inc').addEventListener('click', () => { qtyInput.value = qty() + 1; });
+  document.getElementById('qty-inc').addEventListener('click', () => { qtyInput.value = Math.min(qty() + 1, stockCap); });
   const addBtn = document.getElementById('pd-add');
   if (inStock) addBtn.addEventListener('click', () => addToCart(p, qty()));
 
