@@ -215,6 +215,9 @@ EMAIL_USE_TLS = os.environ.get('SMTP_SECURE', 'false').lower() not in ('1', 'tru
 EMAIL_HOST_USER = os.environ.get('SMTP_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASS', '')
 DEFAULT_FROM_EMAIL = os.environ.get('MAIL_FROM', EMAIL_HOST_USER or 'noreply@jalaramcomputers.com')
+# Without this, an unreachable/misconfigured SMTP host hangs the connect() call
+# indefinitely — order/booking requests would hang instead of failing fast.
+EMAIL_TIMEOUT = int(os.environ.get('SMTP_TIMEOUT', '10'))
 
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
