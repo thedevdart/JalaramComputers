@@ -108,5 +108,5 @@ class SiteSettingsDefaults:
     addr1 = 'Shop No. 5-7, Jalaram Arcade, Lamington Road'
     addr2 = 'Mumbai, Maharashtra - 400007'
     gst = '27AACJC2026P1Z3'
-    email = 'jalaramcomputers21@gmail.com'
+    email = 'support@jalaramcomputers.com'
     phone = '+91 98928 48643'

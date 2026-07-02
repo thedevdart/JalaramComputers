@@ -400,7 +400,7 @@ class SiteSettings(models.Model):
     addr1 = models.CharField(max_length=300, default='Shop No. 5-7, Jalaram Arcade, Lamington Road')
     addr2 = models.CharField(max_length=300, default='Mumbai, Maharashtra - 400007')
     gst = models.CharField(max_length=50, default='27AACJC2026P1Z3')
-    email = models.EmailField(default='jalaramcomputers21@gmail.com')
+    email = models.EmailField(default='support@jalaramcomputers.com')
     phone = models.CharField(max_length=30, default='+91 98928 48643')
     products_catalog_cleared = models.BooleanField(default=False)
 

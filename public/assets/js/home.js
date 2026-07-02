@@ -12,8 +12,6 @@ const SLIDES = [
   { title: 'Laptop Repair',       subtitle: 'Screen, motherboard, RAM & SSD upgrades for all brands',           cta: 'Fix My Laptop',     link: '/services', align: 'left' },
   { title: 'CCTV Installation',   subtitle: 'HD cameras, DVR/NVR setup & remote monitoring for homes and offices', cta: 'Secure Your Space', link: '/services', align: 'right' },
 ];
-const AUTOPLAY_MS = 4500;
-
 function initHero() {
   const layers = [...document.querySelectorAll('.hero-bg-layer')];
   const dots = [...document.querySelectorAll('.hero-dot')];
@@ -26,7 +24,6 @@ function initHero() {
   if (!layers.length || !titleEl) return;
 
   let i = 0;
-  let timer;
 
   function show(next, dir) {
     const s = SLIDES[next % SLIDES.length];
@@ -49,21 +46,13 @@ function initHero() {
     i = next;
   }
 
-  function go(next, dir) { show(next, dir); restart(); }
-  function restart() { clearInterval(timer); timer = setInterval(() => show(i + 1, 'next'), AUTOPLAY_MS); }
+  function go(next, dir) { show(next, dir); }
 
   dots.forEach((d, idx) => d.addEventListener('click', () => go(idx, idx > i ? 'next' : 'prev')));
   const prev = document.getElementById('hero-prev');
   const next = document.getElementById('hero-next');
   if (prev) prev.addEventListener('click', () => go((i - 1 + SLIDES.length) % SLIDES.length, 'prev'));
   if (next) next.addEventListener('click', () => go(i + 1, 'next'));
-
-  const hero = document.getElementById('services-hero');
-  if (hero) {
-    hero.addEventListener('mouseenter', () => clearInterval(timer));
-    hero.addEventListener('mouseleave', restart);
-  }
-  restart();
 }
 
 /* ── 2. Animated stat counters ── */

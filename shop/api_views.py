@@ -91,6 +91,84 @@ def _is_staff_user(user):
     return bool(user and user.is_authenticated and user.is_staff)
 
 
+def _send_transactional_email(subject, message, to_email):
+    """Best-effort transactional email. Never raises — a delivery failure must
+    not break the order/booking flow that triggered it."""
+    if not to_email or not EMAIL_RE.match(to_email) or not settings.EMAIL_HOST_USER:
+        return
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[to_email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception('Transactional email failed: %s -> %s', subject, to_email)
+
+
+def _send_order_confirmation_email(order):
+    shop_name = getattr(settings, 'SHOP_NAME', 'Jalaram Computers')
+    shop_email = getattr(settings, 'SHOP_EMAIL', 'support@jalaramcomputers.com')
+    customer = order.customer or {}
+    to_email = (customer.get('email') or '').strip()
+    name = customer.get('name') or 'there'
+
+    lines = [f'Hi {name},', '', f'Thank you for your order! Here are your order details:', '']
+    lines.append(f'Order ID: {order.order_id}')
+    lines.append(f'Status: {order.status}')
+    lines.append('')
+    lines.append('Items:')
+    for it in (order.items or []):
+        qty = it.get('quantity', 1)
+        price = it.get('price', 0)
+        lines.append(f'  - {it.get("name", "Item")} x{qty} — Rs. {price}')
+    lines.append('')
+    lines.append(f'Subtotal: Rs. {order.subtotal}')
+    if order.discount:
+        lines.append(f'Discount: -Rs. {order.discount}')
+    lines.append(f'GST: Rs. {order.gst}')
+    lines.append(f'Total: Rs. {order.total}')
+    lines.append('')
+    lines.append(f'We will notify you as your order progresses. For any questions, reply to this email or write to {shop_email}.')
+    lines.append('')
+    lines.append(f'Thank you for shopping with {shop_name}!')
+
+    _send_transactional_email(
+        subject=f'Order Confirmed — {order.order_id}',
+        message='\n'.join(lines),
+        to_email=to_email,
+    )
+
+
+def _send_service_booking_confirmation_email(booking):
+    shop_name = getattr(settings, 'SHOP_NAME', 'Jalaram Computers')
+    shop_email = getattr(settings, 'SHOP_EMAIL', 'support@jalaramcomputers.com')
+    name = booking.name or 'there'
+
+    lines = [f'Hi {name},', '', 'Thank you for booking a service with us! Here are your booking details:', '']
+    lines.append(f'Booking ID: {booking.booking_id}')
+    lines.append(f'Service: {booking.service}')
+    lines.append(f'Date: {booking.date}')
+    lines.append(f'Time slot: {booking.slot}')
+    lines.append(f'Status: {booking.status}')
+    if booking.desc:
+        lines.append(f'Notes: {booking.desc}')
+    if booking.promo_code:
+        lines.append(f'Promo applied: {booking.promo_code} (-Rs. {booking.discount_applied})')
+    lines.append('')
+    lines.append(f'Our technician team will contact you to confirm the appointment. For any questions, reply to this email or write to {shop_email}.')
+    lines.append('')
+    lines.append(f'Thank you for choosing {shop_name}!')
+
+    _send_transactional_email(
+        subject=f'Service Booking Confirmed — {booking.booking_id}',
+        message='\n'.join(lines),
+        to_email=(booking.email or '').strip(),
+    )
+
+
 def _user_payload(user):
     if not user or not user.is_authenticated:
         return None
@@ -417,6 +495,7 @@ def orders_collection(request):
     data['orderId'] = _generate_order_id()
     fields = order_from_frontend(data, user=user)
     order = Order.objects.create(**fields)
+    _send_order_confirmation_email(order)
 
     # Let guest users view this order on the confirmation page within this session.
     recent = request.session.get('recent_order_ids', [])
@@ -494,6 +573,7 @@ def service_bookings_create(request):
 
     fields = service_booking_from_frontend(data)
     obj = ServiceBooking.objects.create(**fields)
+    _send_service_booking_confirmation_email(obj)
     return JsonResponse({'ok': True, 'booking': obj.to_frontend()})
 
 

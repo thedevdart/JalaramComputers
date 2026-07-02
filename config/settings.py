@@ -195,7 +195,7 @@ for host in ALLOWED_HOSTS:
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(_csrf_origins))
 SHOP_NAME = os.environ.get('SHOP_NAME', 'Jalaram Computers')
 SHOP_PHONE = os.environ.get('SHOP_PHONE', '9892848643')
-SHOP_EMAIL = os.environ.get('SHOP_EMAIL', 'jalaramcomputers21@gmail.com')
+SHOP_EMAIL = os.environ.get('SHOP_EMAIL', 'support@jalaramcomputers.com')
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'support@jalaramcomputers.com')
 
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
