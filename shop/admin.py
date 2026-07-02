@@ -643,6 +643,17 @@ class ProductPromoAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def add_view(self, request, form_url='', extra_context=None):
+        from django.http import HttpResponseRedirect
+        from django.urls import reverse
+        self.message_user(
+            request,
+            'Promo codes cannot be created here. '
+            'To add a promo code, open the product under Products and fill in the Promo Code section.',
+            level='warning',
+        )
+        return HttpResponseRedirect(reverse('jalaram_admin:shop_productpromo_changelist'))
+
     @admin.display(description='Net price')
     def net_price(self, obj):
         discount = Decimal(obj.promo_discount or 0) / 100
