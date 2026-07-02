@@ -29,6 +29,7 @@ from .models import (
     Order,
     PageView,
     Product,
+    PromoCode,
     ServiceBooking,
     ServiceRequest,
     SiteSettings,
@@ -290,6 +291,34 @@ class BrandAdmin(admin.ModelAdmin):
         return Product.objects.filter(brand=obj.name).count()
 
 
+# ── Promo codes ────────────────────────────────────────────────────────────
+
+@admin.register(PromoCode, site=jalaram_admin)
+class PromoCodeAdmin(admin.ModelAdmin):
+    list_display = ('code', 'discount_display', 'description', 'is_active', 'product_count', 'created_at')
+    list_editable = ('is_active',)
+    search_fields = ('code', 'description')
+    ordering = ('code',)
+
+    fieldsets = (
+        ('Promo Code', {
+            'fields': ('code', 'discount', 'description', 'is_active'),
+            'description': (
+                'Create the code here, then go to a Product and select it '
+                'from the Promo Code dropdown — the discount % fills automatically.'
+            ),
+        }),
+    )
+
+    @admin.display(description='Discount')
+    def discount_display(self, obj):
+        return f'{obj.discount}% off'
+
+    @admin.display(description='Products using this')
+    def product_count(self, obj):
+        return Product.objects.filter(promo_code=obj.code).count()
+
+
 # ── Products ───────────────────────────────────────────────────────────────
 
 class ProductAdminForm(forms.ModelForm):
@@ -324,6 +353,19 @@ class ProductAdminForm(forms.ModelForm):
             choices=[('', '— Select category —')] + [(c, c) for c in cats]
         )
         self.fields['brand'].help_text = 'Add new brands under Brands; add categories under Categories.'
+
+        # Promo code dropdown sourced from the PromoCode catalogue
+        promo_choices = [('', '— No promo code —')]
+        for pc in PromoCode.objects.filter(is_active=True).order_by('code'):
+            promo_choices.append((pc.code, f'{pc.code} — {pc.discount}% off'))
+        current_promo = (self.instance.promo_code or '').strip()
+        if current_promo and not any(v == current_promo for v, _ in promo_choices):
+            promo_choices.insert(1, (current_promo, f'{current_promo} (inactive)'))
+        self.fields['promo_code'].widget = forms.Select(choices=promo_choices)
+        self.fields['promo_code'].help_text = (
+            'Select from the promo code catalogue. '
+            'The discount % is synced automatically when you save.'
+        )
 
 
 _BULK_COLUMNS = [
@@ -410,6 +452,14 @@ class ProductAdmin(admin.ModelAdmin):
                 candidate = f'{base}-{n}'
                 n += 1
             obj.slug = candidate
+        if obj.promo_code:
+            try:
+                pc = PromoCode.objects.get(code=obj.promo_code)
+                obj.promo_discount = pc.discount
+            except PromoCode.DoesNotExist:
+                pass
+        else:
+            obj.promo_discount = 0
         super().save_model(request, obj, form, change)
 
     # ── Bulk upload ────────────────────────────────────────────────────────
@@ -614,12 +664,12 @@ class ProductAdmin(admin.ModelAdmin):
 
 
 class ProductPromo(Product):
-    """Proxy — promo-code management view (products with active promos)."""
+    """Proxy — view of products that currently have an active promo code."""
 
     class Meta:
         proxy = True
-        verbose_name = 'promo code'
-        verbose_name_plural = 'promo codes'
+        verbose_name = 'product with promo'
+        verbose_name_plural = 'products with promos'
 
 
 @admin.register(ProductPromo, site=jalaram_admin)
@@ -1035,7 +1085,7 @@ class PageViewAdmin(admin.ModelAdmin):
 
 # Keep default admin site clean — all store models live on jalaram_admin.
 for _model in (
-    Brand, Category, Product, ProductPromo, Order, ServiceRequest, ServiceBooking,
+    Brand, Category, PromoCode, Product, ProductPromo, Order, ServiceRequest, ServiceBooking,
     ContactQuery, SiteSettings, HeroSlideConfig, NewsletterSubscriber, PageView, User,
 ):
     if admin.site.is_registered(_model):

@@ -52,6 +52,28 @@ class Brand(models.Model):
         return self.name
 
 
+class PromoCode(models.Model):
+    """Promo code catalogue. Create codes here, then assign them to products
+    via the product form — the discount % syncs automatically on save."""
+
+    code = models.CharField(max_length=50, unique=True)
+    discount = models.PositiveIntegerField(
+        help_text='Percentage discount applied at checkout (0–100).'
+    )
+    description = models.CharField(
+        max_length=200, blank=True, default='',
+        help_text='Internal note — not shown to customers.',
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['code']
+
+    def __str__(self):
+        return f'{self.code} — {self.discount}% off'
+
+
 class Product(models.Model):
     slug = models.SlugField(max_length=100, primary_key=True)
     name = models.CharField(max_length=300)
