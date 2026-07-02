@@ -73,19 +73,7 @@
     {% endif %}
     {% endblock header %}
 
-    {% block ja_banners %}
-    {% if has_permission and jalaram_stats.low_stock %}
-    <div class="ja-banners">
-      <div class="ja-banner ja-banner--warn">
-        <p>
-          <svg class="ja-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-          {% blocktranslate count counter=jalaram_stats.low_stock %}{{ counter }} product is running low on stock.{% plural %}Some products are running low on stock.{% endblocktranslate %}
-        </p>
-        <a href="{% url 'admin:shop_product_changelist' %}" class="ja-banner__link">{% translate 'Review Stock' %}</a>
-      </div>
-    </div>
-    {% endif %}
-    {% endblock ja_banners %}
+    {% block ja_banners %}{% endblock %}
 
     {% block nav-breadcrumbs %}
     {% block breadcrumbs %}{% endblock %}
