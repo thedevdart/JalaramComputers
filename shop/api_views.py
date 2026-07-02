@@ -125,6 +125,11 @@ def _recalculate_order(data: dict) -> dict:
         except Product.DoesNotExist:
             raise ValueError(f'Product "{slug}" is no longer available.')
 
+        if qty > product.stock:
+            if product.stock <= 0:
+                raise ValueError(f'"{product.name}" is out of stock.')
+            raise ValueError(f'Only {product.stock} left of "{product.name}" — please reduce the quantity.')
+
         price = product.price
         if product.promo_code and product.promo_discount:
             pct = Decimal(str(product.promo_discount)) / 100
@@ -313,7 +318,7 @@ def auth_google_callback(request):
 
         csrf = (request.POST.get('g_csrf_token') or '').strip()
         cookie_csrf = (request.COOKIES.get('g_csrf_token') or '').strip()
-        if csrf and cookie_csrf and csrf != cookie_csrf:
+        if not csrf or not cookie_csrf or csrf != cookie_csrf:
             return redirect('/account?google_error=csrf')
 
         try:

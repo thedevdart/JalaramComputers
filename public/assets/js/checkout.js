@@ -1,5 +1,5 @@
 /* Checkout — order summary, delivery/shipping, place order via API. */
-import { getCart, computeTotals, clearCart, cartCount } from './cart.js';
+import { getCart, GST_RATE, clearCart, cartCount } from './cart.js';
 import { formatINR, saveOrder } from './api.js';
 import { esc } from './products.js';
 
@@ -24,18 +24,35 @@ function payment() {
   return sel ? sel.value : 'gateway';
 }
 
+// Mirrors the server's per-item auto-discount (shop/api_views.py _recalculate_order)
+// so the total shown here matches what will actually be charged — the item's own
+// promo, not the cart page's separate "enter a code" box.
+function effectivePrice(it) {
+  if (it.promoCode && it.promoDiscount) {
+    return Math.round(it.price * (1 - it.promoDiscount / 100) * 100) / 100;
+  }
+  return it.price;
+}
+
+function checkoutTotals(cart, ship) {
+  const subtotal = cart.reduce((s, it) => s + effectivePrice(it) * it.quantity, 0);
+  const gst = Math.round(subtotal * GST_RATE);
+  const total = subtotal + gst + ship;
+  return { subtotal, gst, total };
+}
+
 function renderItems() {
   const cart = getCart();
   itemsEl.innerHTML = cart.map((it) => `<div class="jc-checkout__item">
     <div class="jc-checkout__item-media"><iconify-icon icon="${esc(it.imageIcon || 'lucide:box')}"></iconify-icon></div>
     <div class="jc-checkout__item-body"><h4>${esc(it.name)}</h4><p>Quantity: ${it.quantity}</p></div>
-    <span class="jc-checkout__item-price">${formatINR(it.price * it.quantity)}</span>
+    <span class="jc-checkout__item-price">${formatINR(effectivePrice(it) * it.quantity)}</span>
   </div>`).join('');
 }
 
 function renderTotals() {
   const ship = shipping();
-  const t = computeTotals({ shipping: ship });
+  const t = checkoutTotals(getCart(), ship);
   subtotalEl.textContent = formatINR(t.subtotal);
   shippingEl.textContent = ship ? formatINR(ship) : 'Free';
   gstEl.textContent = formatINR(t.gst);
@@ -63,7 +80,7 @@ async function placeOrder() {
   const cart = getCart();
   if (!cart.length) return;
   const ship = shipping();
-  const t = computeTotals({ shipping: ship });
+  const t = checkoutTotals(cart, ship);
 
   const order = {
     date: new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }),

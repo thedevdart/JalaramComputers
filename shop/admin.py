@@ -768,25 +768,40 @@ class OrderAdmin(admin.ModelAdmin):
         ]
         return format_html_join(_BR, '{} × {} — {}', rows) or '—'
 
+    # Looped + .save() rather than queryset.update() — bulk update() bypasses
+    # Order.save(), which is where stock gets deducted/restored on Paid transitions.
     @admin.action(description='Mark as Processing')
     def mark_processing(self, request, queryset):
-        queryset.update(status='Processing')
+        for order in queryset:
+            order.status = 'Processing'
+            order.save()
 
     @admin.action(description='Mark as Paid')
     def mark_paid(self, request, queryset):
-        queryset.update(status='Paid', paid=True)
+        for order in queryset:
+            order.status = 'Paid'
+            order.paid = True
+            order.save()
 
     @admin.action(description='Mark as Shipped')
     def mark_shipped(self, request, queryset):
-        queryset.update(status='Shipped')
+        for order in queryset:
+            order.status = 'Shipped'
+            order.save()
 
     @admin.action(description='Mark as Delivered')
     def mark_delivered(self, request, queryset):
-        queryset.update(status='Delivered', paid=True)
+        for order in queryset:
+            order.status = 'Delivered'
+            order.paid = True
+            order.save()
 
     @admin.action(description='Mark as Cancelled')
     def mark_cancelled(self, request, queryset):
-        queryset.update(status='Cancelled', paid=False)
+        for order in queryset:
+            order.status = 'Cancelled'
+            order.paid = False
+            order.save()
 
 
 # ── Repairs & bookings ─────────────────────────────────────────────────────
