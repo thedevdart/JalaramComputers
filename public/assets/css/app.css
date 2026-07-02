@@ -464,6 +464,7 @@ body.jc-splash-active { overflow: hidden; }
 .jc-book__success > p { font-size: 0.875rem; color: var(--muted); max-width: 22rem; margin: 0 auto 1.5rem; line-height: 1.6; }
 .jc-book__summary { background: var(--cream); border: 1px solid var(--silver); padding: 1.25rem; margin: 0 auto 1.5rem; max-width: 20rem; text-align: left; font-size: 0.75rem; }
 .jc-book__summary div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; }
+.jc-book__summary div[hidden] { display: none; }
 .jc-book__summary dt { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .jc-book__summary dd { margin: 0; font-weight: 600; color: var(--navy); text-align: right; }
 .jc-book__summary div:last-child dd { color: #16a34a; }

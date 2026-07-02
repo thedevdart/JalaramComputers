@@ -98,7 +98,12 @@ form.addEventListener('submit', async (e) => {
     document.getElementById('success-booking-date').textContent = booking.date || data.date;
     document.getElementById('success-booking-time').textContent = booking.slot || data.slot;
     const discountEl = document.getElementById('success-booking-discount');
-    if (discountEl) { discountEl.hidden = !(booking.discountApplied > 0); }
+    const hasDiscount = booking.discountApplied > 0;
+    if (discountEl) { discountEl.hidden = !hasDiscount; }
+    if (hasDiscount) {
+      document.getElementById('success-booking-discount-value').textContent =
+        `${booking.promoCode || ''} (−₹${booking.discountApplied})`;
+    }
     form.hidden = true;
     success.hidden = false;
   } catch (ex) {
