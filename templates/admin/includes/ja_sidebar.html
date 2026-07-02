@@ -1,7 +1,8 @@
 {% load i18n static %}
 {% url 'admin:index' as url_dash %}
 {% url 'admin:shop_product_changelist' as url_products %}
-{% url 'admin:shop_productpromo_changelist' as url_promos %}
+{% url 'admin:shop_promocode_changelist' as url_promos %}
+{% url 'admin:shop_productpromo_changelist' as url_promo_products %}
 {% url 'admin:shop_order_changelist' as url_orders %}
 {% url 'admin:shop_servicerequest_changelist' as url_repairs %}
 {% url 'admin:auth_user_changelist' as url_customers %}
@@ -66,6 +67,7 @@
     <a href="{{ url_queries }}" class="ja-nav__item ja-nav__item--sub{% if url_queries and url_queries in request.path %} is-active{% endif %}"><span>{% translate 'Contact Queries' %}</span></a>
     <a href="{{ url_hero }}" class="ja-nav__item ja-nav__item--sub{% if url_hero and url_hero in request.path %} is-active{% endif %}"><span>{% translate 'Hero Slides' %}</span></a>
     <a href="{{ url_newsletter }}" class="ja-nav__item ja-nav__item--sub{% if url_newsletter and url_newsletter in request.path %} is-active{% endif %}"><span>{% translate 'Newsletter' %}</span></a>
+    <a href="{{ url_promo_products }}" class="ja-nav__item ja-nav__item--sub{% if url_promo_products and url_promo_products in request.path %} is-active{% endif %}"><span>{% translate 'Products with Promos' %}</span></a>
     <a href="{{ url_visits }}" class="ja-nav__item ja-nav__item--sub{% if url_visits and url_visits in request.path %} is-active{% endif %}"><span>{% translate 'Site Visits' %}</span></a>
   </nav>
 
