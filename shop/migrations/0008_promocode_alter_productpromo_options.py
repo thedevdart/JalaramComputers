@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('shop', '0006_product_image_files'),
+        ('shop', '0007_order_stock_adjusted'),
     ]
 
     operations = [
