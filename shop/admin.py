@@ -640,6 +640,9 @@ class ProductPromoAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).exclude(promo_code='')
 
+    def has_add_permission(self, request):
+        return False
+
     @admin.display(description='Net price')
     def net_price(self, obj):
         discount = Decimal(obj.promo_discount or 0) / 100
