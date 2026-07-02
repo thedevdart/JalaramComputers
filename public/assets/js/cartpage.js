@@ -34,7 +34,7 @@ function itemHTML(it) {
       <div class="jc-cart-item__bottom">
         <div class="jc-qty">
           <button type="button" data-dec aria-label="Decrease"><iconify-icon icon="lucide:minus"></iconify-icon></button>
-          <input type="number" value="${it.quantity}" min="1" data-qty aria-label="Quantity">
+          <input type="number" value="${it.quantity}" min="1"${typeof it.stock === 'number' && it.stock > 0 ? ` max="${it.stock}"` : ''} data-qty aria-label="Quantity">
           <button type="button" data-inc aria-label="Increase"><iconify-icon icon="lucide:plus"></iconify-icon></button>
         </div>
         <div class="jc-cart-item__price">

@@ -16,9 +16,12 @@ function save(items) {
 
 export function addToCart(product, qty = 1) {
   const items = getCart();
+  const stock = Number(product.stock);
+  const cap = Number.isFinite(stock) && stock > 0 ? stock : Infinity;
   const existing = items.find((i) => i.id === product.id);
   if (existing) {
-    existing.quantity += qty;
+    if (Number.isFinite(cap)) existing.stock = stock;
+    existing.quantity = Math.min(existing.quantity + qty, cap);
   } else {
     items.push({
       id: product.id,
@@ -30,7 +33,8 @@ export function addToCart(product, qty = 1) {
       imageUrl: product.imageUrl || '',
       promoCode: product.promoCode || '',
       promoDiscount: Number(product.promoDiscount) || 0,
-      quantity: qty,
+      stock: Number.isFinite(cap) ? stock : undefined,
+      quantity: Math.min(qty, cap),
     });
   }
   save(items);
@@ -43,7 +47,8 @@ export function setQty(id, qty) {
   const items = getCart();
   const item = items.find((i) => i.id === id);
   if (!item) return;
-  item.quantity = Math.max(1, qty);
+  const cap = typeof item.stock === 'number' && item.stock > 0 ? item.stock : Infinity;
+  item.quantity = Math.min(Math.max(1, qty), cap);
   save(items);
 }
 

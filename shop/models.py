@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
-from django.db import models
+from django.db import models, transaction
+from django.db.models import F
+from django.db.models.functions import Greatest
 
 from .storage import select_image_storage, select_video_storage
 
@@ -215,6 +217,11 @@ class Order(models.Model):
     transaction_id = models.CharField(max_length=200, blank=True, default='')
     payment_gateway = models.CharField(max_length=100, blank=True, default='')
     paid = models.BooleanField(default=False)
+    stock_adjusted = models.BooleanField(
+        default=False,
+        help_text='Set automatically once inventory has been deducted for this order '
+                   '(when it is first marked Paid). Prevents double-deducting on repeat saves.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -222,6 +229,34 @@ class Order(models.Model):
 
     def __str__(self):
         return self.order_id
+
+    def _adjust_stock(self, decrement: bool):
+        """Deduct (or restore) Product.stock for every line item. Best-effort —
+        a product deleted since the order was placed is silently skipped."""
+        for item in self.items or []:
+            slug = item.get('id') or item.get('slug')
+            qty = int(item.get('quantity') or 0)
+            if not slug or qty <= 0:
+                continue
+            delta = -qty if decrement else qty
+            Product.objects.filter(slug=slug).update(stock=Greatest(F('stock') + delta, 0))
+
+    def save(self, *args, **kwargs):
+        adjust = None  # True = deduct stock, False = restore stock, None = no change
+        if self.pk:
+            previous_status = Order.objects.filter(pk=self.pk).values_list('status', flat=True).first()
+            if previous_status is not None and previous_status != self.status:
+                if self.status == 'Paid' and not self.stock_adjusted:
+                    adjust = True
+                    self.stock_adjusted = True
+                elif previous_status == 'Paid' and self.stock_adjusted and self.status != 'Paid':
+                    adjust = False
+                    self.stock_adjusted = False
+
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if adjust is not None:
+                self._adjust_stock(decrement=adjust)
 
     def to_frontend(self):
         return {
