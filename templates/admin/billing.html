@@ -18,12 +18,12 @@
       <div class="ja-bill__panel">
         <h2>Customer</h2>
         <p><label>Name<br><input type="text" name="cust_name" class="vTextField"></label></p>
-        <p><label>Phone<br><input type="text" name="cust_phone" class="vTextField" placeholder="+91 9892848643"></label></p>
+        <p><label>Phone<br><input type="text" name="cust_phone" class="vTextField" placeholder="+91 90000 00000"></label></p>
         <p><label>Email<br><input type="email" name="cust_email" class="vTextField"></label></p>
       </div>
       <div class="ja-bill__panel">
         <h2>Billing details</h2>
-        <p><label>GSTIN (optional)<br><input type="text" name="cust_gstin" class="vTextField" placeholder="27AACJC2026P1Z3"></label></p>
+        <p><label>GSTIN (optional)<br><input type="text" name="cust_gstin" class="vTextField" placeholder="22AAAAA0000A1Z5"></label></p>
         <p><label>Address<br><input type="text" name="cust_address" class="vTextField"></label></p>
       </div>
     </div>
@@ -64,7 +64,7 @@
     body.appendChild(tr);
   }
   document.getElementById('add-row').addEventListener('click', () => addRow());
-  addRow('HP Laptop Repair Labor Charge', 1, 1500, 18);
+  addRow();
 })();
 </script>
 {% endblock %}
