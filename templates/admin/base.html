@@ -35,12 +35,16 @@
   {% block nav-sidebar %}
   {% include "admin/includes/ja_sidebar.html" %}
   {% endblock %}
+  <div class="ja-sidebar-backdrop" data-ja-sidebar-backdrop></div>
   {% endif %}
 
   <div class="ja-main-wrap">
     {% block header %}
     {% if has_permission %}
     <header class="ja-topbar">
+      <button type="button" class="ja-sidebar-toggle" data-ja-sidebar-toggle aria-label="{% translate 'Toggle navigation' %}" aria-expanded="false" aria-controls="ja-sidebar">
+        <svg class="ja-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
       <h1 class="ja-topbar__title">{% block ja_page_title %}{% firstof subtitle title _('Dashboard') %}{% endblock %}</h1>
       {% block usertools %}
       <div class="ja-topbar__tools">
@@ -72,7 +76,6 @@
     {% block ja_banners %}
     {% if has_permission and jalaram_stats.low_stock %}
     <div class="ja-banners">
-      {% if jalaram_stats.low_stock %}
       <div class="ja-banner ja-banner--warn">
         <p>
           <svg class="ja-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
@@ -80,7 +83,6 @@
         </p>
         <a href="{% url 'admin:shop_product_changelist' %}" class="ja-banner__link">{% translate 'Review Stock' %}</a>
       </div>
-      {% endif %}
     </div>
     {% endif %}
     {% endblock ja_banners %}

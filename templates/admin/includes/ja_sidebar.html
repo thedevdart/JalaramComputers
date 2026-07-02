@@ -14,7 +14,7 @@
 {% url 'admin:shop_heroslideconfig_changelist' as url_hero %}
 {% url 'admin:shop_newslettersubscriber_changelist' as url_newsletter %}
 {% url 'admin:shop_pageview_changelist' as url_visits %}
-<aside class="ja-sidebar" aria-label="{% translate 'Admin navigation' %}">
+<aside class="ja-sidebar" id="ja-sidebar" aria-label="{% translate 'Admin navigation' %}">
   <a href="{{ url_dash }}" class="ja-side-brand">
     <span class="ja-side-brand__mark">
       <img src="{% static 'images/logo-white-bg.png' %}" alt="" width="40" height="40">

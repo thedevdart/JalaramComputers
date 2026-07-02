@@ -42,4 +42,29 @@
     tick();
     setInterval(tick, 1000);
   }
+
+  // ── Mobile nav drawer ────────────────────────────────────────────────────
+  var sidebar = document.getElementById('ja-sidebar');
+  var toggle = document.querySelector('[data-ja-sidebar-toggle]');
+  var backdrop = document.querySelector('[data-ja-sidebar-backdrop]');
+
+  function setDrawer(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('is-open', open);
+    if (backdrop) backdrop.classList.toggle('is-open', open);
+    if (toggle) toggle.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('ja-sidebar-open', open);
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      setDrawer(!sidebar.classList.contains('is-open'));
+    });
+  }
+  if (backdrop) {
+    backdrop.addEventListener('click', function () { setDrawer(false); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setDrawer(false);
+  });
 })();

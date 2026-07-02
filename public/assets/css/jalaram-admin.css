@@ -410,8 +410,23 @@ ul.errorlist { margin: 0.35rem 0 0; padding: 0; }
 .form-row { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); }
 .form-row:last-child { border-bottom: none; }
 .help, p.help, .quiet, span.quiet { color: var(--text-3); font-size: 0.75rem; }
-fieldset.collapsed h2 { cursor: pointer; }
-fieldset.collapsed .collapse-toggle { color: var(--gold-strong); }
+
+/* Collapsible fieldsets (RATINGS / PROMO CODE / VIDEO / ADVANCED) render as
+   native <details><summary>. The default marker sits on its own line above
+   the block-level h2, so we hide it and draw an inline chevron instead. */
+fieldset.collapse > details { position: relative; }
+fieldset.collapse > details > summary { cursor: pointer; list-style: none; }
+fieldset.collapse > details > summary::-webkit-details-marker { display: none; }
+fieldset.collapse > details > summary::marker { content: ''; }
+fieldset.collapse > details > summary:hover h2 { background: var(--surface-hover); }
+fieldset.collapse > details > summary h2 { padding-right: 2.5rem; }
+fieldset.collapse > details > summary::after {
+  content: ''; position: absolute; right: 1.25rem; top: 50%;
+  width: 0.4rem; height: 0.4rem;
+  border-right: 2px solid var(--text-3); border-bottom: 2px solid var(--text-3);
+  transform: translateY(-50%) rotate(45deg); transition: transform 0.15s;
+}
+fieldset.collapse > details[open] > summary::after { transform: translateY(-50%) rotate(225deg); }
 
 /* Submit buttons */
 .submit-row, .ja-submit-row {
@@ -465,8 +480,13 @@ input[type="submit"].default:hover, .button.default:hover, .ja-submit-row button
 }
 .object-tools a:hover { background: var(--gold-hover) !important; }
 
-#changelist { display: flex; gap: 1.25rem; align-items: flex-start; background: transparent; border: none; box-shadow: none; }
-#changelist .changelist-form-container { flex: 1; min-width: 0; }
+/* #changelist inherits card chrome (border-radius/shadow/overflow:hidden) from
+   .module, but is neutralized to a plain flex row here. overflow:visible stops
+   it silently clipping the results table when the table is wider than the
+   container (e.g. on narrow viewports); the table scrolls horizontally
+   within .changelist-form-container instead of being cut off. */
+#changelist { display: flex; gap: 1.25rem; align-items: flex-start; background: transparent; border: none; box-shadow: none; overflow: visible; }
+#changelist .changelist-form-container { flex: 1; min-width: 0; width: 100%; overflow-x: auto; }
 
 #toolbar {
   background: var(--surface); border: 1px solid var(--border);
@@ -487,11 +507,12 @@ input[type="submit"].default:hover, .button.default:hover, .ja-submit-row button
   padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--border); text-align: left;
 }
 #changelist table thead th a, #result_list thead th a { color: var(--text-3); }
-#changelist table tbody td, #result_list tbody td {
+#changelist table tbody td, #result_list tbody td,
+#changelist table tbody th, #result_list tbody th {
   padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--border);
-  color: var(--text); font-size: 0.82rem; vertical-align: middle;
+  color: var(--text); font-size: 0.82rem; font-weight: 500; vertical-align: middle;
 }
-#result_list tbody tr:last-child td { border-bottom: none; }
+#result_list tbody tr:last-child td, #result_list tbody tr:last-child th { border-bottom: none; }
 /* Inline-editable widgets stay compact so cells don't bloat / look cramped. */
 #result_list td input:not([type="checkbox"]), #result_list td select, #result_list td textarea {
   width: auto; max-width: 100%; padding: 0.35rem 0.55rem; font-size: 0.8rem;
@@ -573,10 +594,34 @@ body.ja-login .ja-main {
 /* ── Popup ────────────────────────────────────────────────── */
 .ja-main--popup { padding: 1rem; }
 
+/* ── Mobile nav drawer ────────────────────────────────────── */
+.ja-sidebar-toggle {
+  display: none; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; margin-right: 0.5rem; flex: none;
+  background: none; border: none; border-radius: var(--radius-sm);
+  color: var(--text); cursor: pointer;
+}
+.ja-sidebar-toggle:hover { background: var(--surface-hover); }
+.ja-sidebar-backdrop { display: none; }
+body.ja-sidebar-open { overflow: hidden; }
+
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 60rem) {
-  .ja-sidebar { position: static; width: 100%; height: auto; flex-direction: column; }
-  .ja-nav { flex-direction: row; flex-wrap: wrap; }
+  .ja-sidebar-toggle { display: inline-flex; }
+  .ja-sidebar {
+    position: fixed; top: 0; left: 0; width: min(80vw, 300px); height: 100vh;
+    flex-direction: column; transform: translateX(-100%);
+    transition: transform 0.22s ease; z-index: 80; overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .ja-sidebar.is-open { transform: translateX(0); }
+  .ja-sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 70;
+    background: rgba(4, 10, 22, 0.55); opacity: 0; pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .ja-sidebar-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .ja-nav { flex-direction: column; flex-wrap: nowrap; }
   .ja-main-wrap { margin-left: 0; }
   .ja-topbar { flex-wrap: wrap; }
   #changelist { flex-direction: column; }
