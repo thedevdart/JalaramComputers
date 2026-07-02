@@ -28,6 +28,13 @@ function validate(data) {
   return null;
 }
 
+promoInput.addEventListener('input', () => {
+  if (!promoActive) return;
+  promoActive = false;
+  validatedDiscount = 0;
+  promoApplied.hidden = true;
+});
+
 document.getElementById('apply-booking-promo').addEventListener('click', async () => {
   const code = promoInput.value.trim().toUpperCase();
   if (!code) { errorEl.textContent = 'Enter a promo code to apply.'; return; }
