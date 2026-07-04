@@ -89,6 +89,8 @@ function apply() {
   list = sortList(list);
   showingCount.textContent = list.length;
   totalCount.textContent = ALL.length;
+  const applyCount = document.getElementById('apply-count');
+  if (applyCount) applyCount.textContent = list.length;
   if (!list.length) {
     grid.innerHTML = `<div class="jc-empty jc-empty--span"><iconify-icon icon="lucide:search-x"></iconify-icon>
       <p>No products match your filters${state.query ? ` for “${esc(state.query)}”` : ''}.</p></div>`;
@@ -128,9 +130,12 @@ function initToggle() {
     filters.classList.toggle('is-open', open);
     document.body.classList.toggle('jc-filters-open', open);
     btn.setAttribute('aria-expanded', String(open));
+    if (open) filters.scrollTop = 0;
   };
   btn.addEventListener('click', () => setOpen(!filters.classList.contains('is-open')));
-  document.getElementById('clear-filters-btn')?.addEventListener('click', () => setOpen(false));
+  // Close via the X or the "Show N results" button — selections stay applied.
+  document.getElementById('filters-close')?.addEventListener('click', () => setOpen(false));
+  document.getElementById('apply-filters-btn')?.addEventListener('click', () => setOpen(false));
 }
 
 sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; apply(); });
@@ -141,6 +146,12 @@ sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; app
   } catch {
     grid.innerHTML = '<div class="jc-empty jc-empty--span"><p>Unable to load products right now.</p></div>';
     return;
+  }
+  // Normalize ?category= from the URL against real category names (case-insensitive).
+  if (state.category !== 'All') {
+    const match = uniqueSorted(ALL.map((p) => p.category))
+      .find((c) => c.toLowerCase() === state.category.toLowerCase());
+    state.category = match || 'All';
   }
   buildCategoryFilter();
   buildBrandFilter();

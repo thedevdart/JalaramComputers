@@ -14,19 +14,37 @@ function stars(rating) {
   return out;
 }
 
+/* External video links (YouTube/Vimeo) can't play in a <video> tag — embed
+   them in an iframe instead. Direct file URLs get the native player. */
+const YT_RE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/;
+const VIMEO_RE = /vimeo\.com\/(?:video\/)?(\d+)/;
+
+function videoStageHTML(src) {
+  const yt = src.match(YT_RE);
+  if (yt) return `<iframe class="jc-product__embed" src="https://www.youtube.com/embed/${yt[1]}?rel=0" title="Product video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  const vm = src.match(VIMEO_RE);
+  if (vm) return `<iframe class="jc-product__embed" src="https://player.vimeo.com/video/${vm[1]}" title="Product video" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  return `<video id="pd-main" controls preload="metadata" playsinline src="${esc(src)}"></video>`;
+}
+
 function galleryHTML(p) {
-  const imgs = (p.images && p.images.length ? p.images : [p.imageUrl, p.imageUrl2, p.imageUrl3, p.imageUrl4]).filter(Boolean);
-  const hasImage = imgs.length > 0;
+  const allImgs = (p.images && p.images.length ? p.images : [p.imageUrl, p.imageUrl2, p.imageUrl3, p.imageUrl4]).filter(Boolean);
+  const hasImage = allImgs.length > 0;
+  // Keep the thumb row a single line of 4: with a video, show up to 3 images.
+  const imgs = p.videoUrl ? allImgs.slice(0, 3) : allImgs.slice(0, 4);
   const main = hasImage
-    ? `<img id="pd-main" src="${esc(imgs[0])}" alt="${esc(p.name)}">`
+    ? `<img id="pd-main" src="${esc(allImgs[0])}" alt="${esc(p.name)}">`
     : p.videoUrl
-      ? `<video id="pd-main" controls preload="metadata" playsinline src="${esc(p.videoUrl)}"></video>`
+      ? videoStageHTML(p.videoUrl)
       : `<iconify-icon icon="${esc(p.imageIcon || 'lucide:box')}"></iconify-icon>`;
   const badge = p.badge ? `<span class="product-card__badge product-card__badge--gold">${esc(p.badge)}</span>` : '';
-  const thumbItems = imgs.slice(0, 4).map((src, i) =>
+  const thumbItems = imgs.map((src, i) =>
     `<div class="jc-product__thumb${i === 0 ? ' is-active' : ''}" data-type="image" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></div>`);
   if (p.videoUrl) {
-    thumbItems.push(`<div class="jc-product__thumb jc-product__thumb--video${hasImage ? '' : ' is-active'}" data-type="video" data-src="${esc(p.videoUrl)}">
+    // Video sits right after the main image so it's visible with the product,
+    // not pushed to the end of the row.
+    thumbItems.splice(hasImage ? 1 : 0, 0,
+      `<div class="jc-product__thumb jc-product__thumb--video${hasImage ? '' : ' is-active'}" data-type="video" data-src="${esc(p.videoUrl)}">
       ${imgs[0] ? `<img src="${esc(imgs[0])}" alt="">` : ''}
       <iconify-icon icon="lucide:play-circle" class="jc-product__play"></iconify-icon>
     </div>`);
@@ -104,10 +122,21 @@ function render(p, all) {
 
   // Gallery thumbnails — swap the stage between an image and the product video
   const stageMedia = document.getElementById('pd-stage-media');
+  const wireVideoFallback = () => {
+    const v = stageMedia.querySelector('video');
+    if (!v) return;
+    v.addEventListener('error', () => {
+      stageMedia.innerHTML = `<div class="jc-product__video-error">
+        <iconify-icon icon="lucide:video-off"></iconify-icon>
+        <p>This video can’t be played right now.</p></div>`;
+    }, { once: true });
+  };
+  wireVideoFallback();
   root.querySelectorAll('.jc-product__thumb').forEach((t) => t.addEventListener('click', () => {
     root.querySelectorAll('.jc-product__thumb').forEach((x) => x.classList.toggle('is-active', x === t));
     if (t.dataset.type === 'video') {
-      stageMedia.innerHTML = `<video id="pd-main" controls preload="metadata" playsinline src="${esc(t.dataset.src)}"></video>`;
+      stageMedia.innerHTML = videoStageHTML(t.dataset.src);
+      wireVideoFallback();
     } else {
       stageMedia.innerHTML = `<img id="pd-main" src="${esc(t.dataset.src)}" alt="${esc(p.name)}">`;
     }

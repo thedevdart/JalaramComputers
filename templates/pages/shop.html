@@ -14,6 +14,10 @@
       <iconify-icon icon="lucide:sliders-horizontal"></iconify-icon> Filters &amp; Sort
     </button>
     <div class="jc-shop__filters" id="shop-filters">
+      <div class="jc-shop__filters-head">
+        <span>Filters &amp; Sort</span>
+        <button type="button" id="filters-close" aria-label="Close filters"><iconify-icon icon="lucide:x"></iconify-icon></button>
+      </div>
       <section class="jc-filter">
         <h3>Categories</h3>
         <ul id="filter-categories" class="jc-filter__list"></ul>
@@ -36,6 +40,9 @@
         </div>
       </section>
       <button type="button" id="clear-filters-btn" class="jc-btn jc-btn--ghost jc-btn--block">Clear All Filters</button>
+      <button type="button" id="apply-filters-btn" class="jc-btn jc-btn--navy jc-btn--block jc-shop__apply">
+        Show <b id="apply-count">0</b> Results
+      </button>
     </div>
   </aside>
 
@@ -60,5 +67,5 @@
 {% endblock %}
 
 {% block page_scripts %}
-<script type="module" src="/assets/js/shop.js?v=1"></script>
+<script type="module" src="/assets/js/shop.js?v=2"></script>
 {% endblock %}

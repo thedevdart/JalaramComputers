@@ -1480,3 +1480,103 @@ body.jc-splash-active { overflow: hidden; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .jc-nav-cart { display: inline-flex; }
 }
+
+/* ============================================================
+   POLISH PASS — refinement layer. Same navy/gold palette,
+   upgraded finish: buttons · heroes · sections · footer ·
+   shop filters · product detail · mobile tab bar.
+   ============================================================ */
+
+::selection { background: var(--gold); color: var(--navy-deep); }
+
+/* -- Buttons: consistent radius, depth and focus ------------- */
+.jc-btn { border-radius: 8px; }
+.jc-btn:focus-visible, .btn-gold:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.jc-btn--navy { background: linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%); box-shadow: 0 2px 10px rgba(15, 38, 64, 0.18); }
+.jc-btn--navy:hover { background: linear-gradient(180deg, var(--navy-dark) 0%, var(--navy-deep) 100%); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15, 38, 64, 0.28); }
+.jc-btn--ghost:hover { background: var(--gold-soft); }
+
+/* -- Forms: branded focus ring ------------------------------- */
+body.jc-site input:not([type="checkbox"]):not([type="radio"]):focus,
+body.jc-site select:focus,
+body.jc-site textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+/* -- Inner page heroes: texture + defined base ---------------- */
+.jc-page-hero { border-bottom: 1px solid rgba(212, 175, 55, 0.22); }
+.jc-page-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(212, 175, 55, 0.13) 1px, transparent 1.4px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(115deg, rgba(0, 0, 0, 0.85), transparent 65%); mask-image: linear-gradient(115deg, rgba(0, 0, 0, 0.85), transparent 65%); }
+.jc-page-hero h1 { font-family: var(--serif); letter-spacing: -0.015em; }
+.jc-page-hero p { color: rgba(192, 192, 192, 0.9); }
+.jc-breadcrumb span:last-child { color: rgba(212, 175, 55, 0.85); }
+
+/* -- Home section cards --------------------------------------- */
+.category-card { box-shadow: var(--shadow-sm); }
+.category-card .cat-icon { width: 3.25rem; height: 3.25rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 999px; }
+.category-card:hover .cat-icon { background: var(--gold); color: var(--navy-deep); transform: scale(1.06); }
+.offer-card:hover { transform: translateY(-6px); }
+.testimonial-card { position: relative; }
+.testimonial-card__quote::before { content: '“'; display: block; font-family: var(--serif); font-size: 2.25rem; line-height: 0.6; color: var(--gold); margin-bottom: 0.6rem; }
+
+/* -- Footer: hairline, headings, link affordance -------------- */
+.jc-footer { position: relative; }
+.jc-footer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5) 50%, transparent); }
+.jc-footer__col h4 { display: flex; align-items: center; gap: 0.6rem; color: var(--gold); }
+.jc-footer__col h4::before { content: ''; width: 1.1rem; height: 1px; background: var(--gold-line); }
+.jc-footer__col ul a { display: inline-block; transition: color 0.25s var(--ease), transform 0.25s var(--ease); }
+.jc-footer__col ul a:hover { transform: translateX(4px); }
+.jc-footer__social a { transition: transform 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), background 0.25s var(--ease); }
+.jc-footer__social a:hover { transform: translateY(-3px); }
+
+/* -- Newsletter form ------------------------------------------ */
+.jc-news__form { box-shadow: 0 10px 34px rgba(5, 15, 26, 0.35); }
+.jc-news__form input:focus { box-shadow: none; }
+.jc-news__form button { background: linear-gradient(135deg, #e3c257 0%, var(--gold) 55%, #b8952c 100%); }
+
+/* -- Shop: toolbar + filter sidebar ---------------------------- */
+.jc-shop__sort select { border: 1px solid rgba(26, 58, 92, 0.18); border-radius: 999px; padding: 0.45rem 1.1rem; background: #fff; }
+.jc-shop__filters-head { display: none; }
+.jc-shop__apply { display: none; }
+@media (min-width: 1024px) {
+  .jc-shop__filters { position: sticky; top: calc(var(--header-h) + 1.5rem); background: var(--paper); border: 1px solid rgba(26, 58, 92, 0.09); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 1.5rem; }
+}
+.jc-filter h3 { display: flex; align-items: center; gap: 0.55rem; }
+.jc-filter h3::before { content: ''; width: 0.85rem; height: 2px; background: var(--gold); border-radius: 2px; }
+.jc-filter__cat { border-radius: 6px; padding: 0.45rem 0.5rem; transition: color 0.2s var(--ease), background 0.2s var(--ease); }
+.jc-filter__cat:hover { background: var(--gold-soft); }
+.jc-filter__cat.is-active { background: var(--gold-soft); }
+@media (max-width: 1023px) {
+  .jc-shop__filters.is-open .jc-shop__filters-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--serif); font-size: 1.25rem; font-weight: 600; color: var(--navy);
+    padding-bottom: 0.85rem; border-bottom: 1px solid rgba(26, 58, 92, 0.12);
+  }
+  .jc-shop__filters-head button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); background: #fff; border: 1px solid rgba(26, 58, 92, 0.15); border-radius: 999px; color: var(--navy); font-size: 1.15rem; cursor: pointer; }
+  .jc-shop__filters.is-open .jc-shop__apply {
+    display: inline-flex; position: sticky; bottom: 0.5rem; margin-top: 0.5rem;
+    box-shadow: 0 -6px 20px rgba(9, 26, 46, 0.15), 0 6px 18px rgba(15, 38, 64, 0.3);
+  }
+  .jc-shop__apply b { margin: 0 0.3em; }
+}
+
+/* -- Product detail -------------------------------------------- */
+.jc-product__stage { background: radial-gradient(120% 90% at 50% 0%, #f6f8fb 0%, #eaeff5 55%, #dfe6ee 100%); box-shadow: var(--shadow-sm); }
+.jc-product__thumb.is-active { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft), var(--shadow-sm); }
+.jc-product__price .save { border-radius: 999px; background: var(--gold); color: var(--navy-deep); }
+.jc-product__specs { gap: 1rem; }
+.jc-product__spec { background: var(--cream); border: 1px solid rgba(26, 58, 92, 0.08); border-radius: var(--radius-sm); padding: 0.8rem 0.9rem; }
+.jc-qty, .jc-product__wish { border-radius: var(--radius-sm); overflow: hidden; }
+.jc-product__assurance iconify-icon { width: 2.6rem; height: 2.6rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 999px; color: var(--navy); }
+.jc-product__overview { border-top: 1px solid rgba(26, 58, 92, 0.1); padding-top: 2.25rem; }
+.jc-product__embed { width: 100%; height: 100%; border: 0; background: #000; }
+.jc-product__video-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; height: 100%; color: var(--muted); }
+.jc-product__video-error iconify-icon { font-size: 2.5rem; color: rgba(26, 58, 92, 0.35); }
+.jc-product__video-error p { font-size: 0.85rem; letter-spacing: 0.04em; }
+
+/* -- Empty states ----------------------------------------------- */
+.jc-empty { border: 1px dashed rgba(26, 58, 92, 0.2); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.6); }
+
+/* -- Mobile tab bar: active pill -------------------------------- */
+.jc-tabbar__item { border-radius: 10px; transition: color 0.25s var(--ease), background 0.25s var(--ease); }
+.jc-tabbar__item.is-active { background: rgba(212, 175, 55, 0.14); }
