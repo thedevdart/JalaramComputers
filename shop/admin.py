@@ -258,9 +258,25 @@ def email_test_view(request):
             )
             messages.success(request, f'Test email sent to {to} via {transport} — check the inbox (and the spam folder).')
         except Exception as exc:
+            hint = ''
+            if api_mode and 'unauthorized' in str(exc).lower():
+                key = getattr(settings, 'BREVO_API_KEY', '')
+                prefix = key.split('-', 1)[0] if '-' in key else key[:8]
+                if not key.startswith('xkeysib-'):
+                    hint = (
+                        f' — HINT: your BREVO_API_KEY starts with "{prefix}", not "xkeysib-", '
+                        'so it is probably the wrong key. In Brevo open SMTP & API → API Keys '
+                        '(NOT the SMTP tab) and generate a v3 API key there.'
+                    )
+                else:
+                    hint = (
+                        ' — HINT: the key looks right but Brevo rejected it. It may have been '
+                        'regenerated (copy the current value), truncated on paste, or have stray '
+                        'quotes/spaces in the Railway variable.'
+                    )
             messages.error(
                 request,
-                f'Sending failed via {transport} — {type(exc).__name__}: {exc}',
+                f'Sending failed via {transport} — {type(exc).__name__}: {exc}{hint}',
             )
     return HttpResponseRedirect(reverse('jalaram_admin:index'))
 

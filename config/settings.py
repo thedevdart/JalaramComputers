@@ -228,7 +228,8 @@ EMAIL_TIMEOUT = int(os.environ.get('SMTP_TIMEOUT', '10'))
 # support@jalaramcomputers.com as a sender, create an API key, set it here.
 # When the key is present it replaces SMTP entirely; MAIL_FROM must be the
 # verified sender address.
-BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+# Tolerate a paste that accidentally included surrounding quotes or spaces.
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip().strip('"').strip("'").strip()
 if BREVO_API_KEY:
     EMAIL_BACKEND = 'shop.email_backend.BrevoApiBackend'
 
