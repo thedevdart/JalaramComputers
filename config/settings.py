@@ -223,6 +223,15 @@ DEFAULT_FROM_EMAIL = os.environ.get('MAIL_FROM', EMAIL_HOST_USER or 'noreply@jal
 # indefinitely — order/booking requests would hang instead of failing fast.
 EMAIL_TIMEOUT = int(os.environ.get('SMTP_TIMEOUT', '10'))
 
+# Brevo HTTPS email API — use this on Railway, which blocks outbound SMTP
+# ports on some plans ("Network is unreachable"). Free at brevo.com: verify
+# support@jalaramcomputers.com as a sender, create an API key, set it here.
+# When the key is present it replaces SMTP entirely; MAIL_FROM must be the
+# verified sender address.
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+if BREVO_API_KEY:
+    EMAIL_BACKEND = 'shop.email_backend.BrevoApiBackend'
+
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
 

@@ -224,7 +224,14 @@ def email_test_view(request):
     from django.http import HttpResponseRedirect
 
     to = (request.user.email or '').strip() or settings.SHOP_EMAIL
-    if not settings.EMAIL_HOST or not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+    api_mode = bool(getattr(settings, 'BREVO_API_KEY', ''))
+    if api_mode:
+        transport = 'Brevo API (HTTPS)'
+    else:
+        smtp_mode = 'SSL' if settings.EMAIL_USE_SSL else 'STARTTLS'
+        transport = f'{settings.EMAIL_HOST}:{settings.EMAIL_PORT} ({smtp_mode})'
+
+    if not api_mode and (not settings.EMAIL_HOST or not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD):
         missing = [name for name, val in (
             ('SMTP_HOST', settings.EMAIL_HOST),
             ('SMTP_USER', settings.EMAIL_HOST_USER),
@@ -233,16 +240,15 @@ def email_test_view(request):
         messages.error(
             request,
             'Email is not configured — missing: ' + ', '.join(missing) +
-            '. Add them in Railway → your service → Variables, then redeploy.',
+            '. Add them (or BREVO_API_KEY) in Railway → your service → Variables, then redeploy.',
         )
     else:
-        mode = 'SSL' if settings.EMAIL_USE_SSL else 'STARTTLS'
         try:
             send_mail(
                 subject='Jalaram Computers — test email',
                 message=(
-                    'If you are reading this, SMTP is configured correctly.\n\n'
-                    f'Server: {settings.EMAIL_HOST}:{settings.EMAIL_PORT} ({mode})\n'
+                    'If you are reading this, email sending is configured correctly.\n\n'
+                    f'Transport: {transport}\n'
                     f'From: {settings.DEFAULT_FROM_EMAIL}\n\n'
                     'Sent from the admin dashboard test button.'
                 ),
@@ -250,12 +256,11 @@ def email_test_view(request):
                 recipient_list=[to],
                 fail_silently=False,
             )
-            messages.success(request, f'Test email sent to {to} — check the inbox (and the spam folder).')
+            messages.success(request, f'Test email sent to {to} via {transport} — check the inbox (and the spam folder).')
         except Exception as exc:
             messages.error(
                 request,
-                f'Sending failed via {settings.EMAIL_HOST}:{settings.EMAIL_PORT} ({mode}) — '
-                f'{type(exc).__name__}: {exc}',
+                f'Sending failed via {transport} — {type(exc).__name__}: {exc}',
             )
     return HttpResponseRedirect(reverse('jalaram_admin:index'))
 

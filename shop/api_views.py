@@ -94,7 +94,10 @@ def _is_staff_user(user):
 def _send_transactional_email(subject, message, to_email):
     """Best-effort transactional email. Never raises — a delivery failure must
     not break the order/booking flow that triggered it."""
-    if not to_email or not EMAIL_RE.match(to_email) or not settings.EMAIL_HOST_USER:
+    if not to_email or not EMAIL_RE.match(to_email):
+        return
+    configured = settings.EMAIL_HOST_USER or getattr(settings, 'BREVO_API_KEY', '')
+    if not configured:
         return
     try:
         send_mail(
