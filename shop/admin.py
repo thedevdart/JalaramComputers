@@ -8,7 +8,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
-from django.contrib import admin
+from django.conf import settings
+from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as AuthUserAdmin
 from django.db.models import Count, Sum
@@ -96,6 +97,7 @@ class JalaramAdminSite(admin.AdminSite):
     def get_urls(self):
         return [
             path('billing/', self.admin_view(billing_view), name='jalaram_billing'),
+            path('email-test/', self.admin_view(email_test_view), name='jalaram_email_test'),
         ] + super().get_urls()
 
     def each_context(self, request):
@@ -213,6 +215,49 @@ def analytics_stats(days=14):
             'baseline': baseline, 'label_y': baseline + 16, 'peak': peak, 'bars': bars,
         },
     }
+
+
+def email_test_view(request):
+    """Send a test email and surface the result (or the exact SMTP error) as
+    an admin message. Lets staff diagnose mail problems without server logs."""
+    from django.core.mail import send_mail
+    from django.http import HttpResponseRedirect
+
+    to = (request.user.email or '').strip() or settings.SHOP_EMAIL
+    if not settings.EMAIL_HOST or not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+        missing = [name for name, val in (
+            ('SMTP_HOST', settings.EMAIL_HOST),
+            ('SMTP_USER', settings.EMAIL_HOST_USER),
+            ('SMTP_PASS', settings.EMAIL_HOST_PASSWORD),
+        ) if not val]
+        messages.error(
+            request,
+            'Email is not configured — missing: ' + ', '.join(missing) +
+            '. Add them in Railway → your service → Variables, then redeploy.',
+        )
+    else:
+        mode = 'SSL' if settings.EMAIL_USE_SSL else 'STARTTLS'
+        try:
+            send_mail(
+                subject='Jalaram Computers — test email',
+                message=(
+                    'If you are reading this, SMTP is configured correctly.\n\n'
+                    f'Server: {settings.EMAIL_HOST}:{settings.EMAIL_PORT} ({mode})\n'
+                    f'From: {settings.DEFAULT_FROM_EMAIL}\n\n'
+                    'Sent from the admin dashboard test button.'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[to],
+                fail_silently=False,
+            )
+            messages.success(request, f'Test email sent to {to} — check the inbox (and the spam folder).')
+        except Exception as exc:
+            messages.error(
+                request,
+                f'Sending failed via {settings.EMAIL_HOST}:{settings.EMAIL_PORT} ({mode}) — '
+                f'{type(exc).__name__}: {exc}',
+            )
+    return HttpResponseRedirect(reverse('jalaram_admin:index'))
 
 
 def billing_view(request):

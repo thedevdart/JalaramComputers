@@ -209,9 +209,13 @@ SERVICE_PROMO_CODES: dict = {
     'FIXNOW': 500,
 }
 
+# SMTP_SECURE=false (default): STARTTLS on port 587 — correct for Gmail /
+# Google Workspace app passwords. SMTP_SECURE=true: implicit SSL on port 465.
+_smtp_secure = os.environ.get('SMTP_SECURE', 'false').lower() in ('1', 'true', 'yes')
 EMAIL_HOST = os.environ.get('SMTP_HOST', '')
-EMAIL_PORT = int(os.environ.get('SMTP_PORT', '587'))
-EMAIL_USE_TLS = os.environ.get('SMTP_SECURE', 'false').lower() not in ('1', 'true', 'yes')
+EMAIL_PORT = int(os.environ.get('SMTP_PORT', '465' if _smtp_secure else '587'))
+EMAIL_USE_SSL = _smtp_secure
+EMAIL_USE_TLS = not _smtp_secure
 EMAIL_HOST_USER = os.environ.get('SMTP_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASS', '')
 DEFAULT_FROM_EMAIL = os.environ.get('MAIL_FROM', EMAIL_HOST_USER or 'noreply@jalaramcomputers.com')

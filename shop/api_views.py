@@ -142,6 +142,68 @@ def _send_order_confirmation_email(order):
     )
 
 
+def _shop_alert_recipient():
+    return (getattr(settings, 'SHOP_EMAIL', '') or getattr(settings, 'ADMIN_EMAIL', '')).strip()
+
+
+def _send_shop_order_alert_email(order):
+    """Internal alert to the shop inbox whenever a new order comes in."""
+    customer = order.customer or {}
+    lines = [
+        f'New order {order.order_id} has just been placed on the website.',
+        '',
+        f'Customer: {customer.get("name") or "—"}',
+        f'Email: {customer.get("email") or "—"}',
+        f'Phone: {customer.get("phone") or "—"}',
+        f'Payment: {order.payment_method or "—"} ({"paid" if order.paid else "payment pending"})',
+        '',
+        'Items:',
+    ]
+    for it in (order.items or []):
+        lines.append(f'  - {it.get("name", "Item")} x{it.get("quantity", 1)} — Rs. {it.get("price", 0)}')
+    lines += [
+        '',
+        f'Subtotal: Rs. {order.subtotal}',
+        f'GST: Rs. {order.gst}',
+        f'Total: Rs. {order.total}',
+        '',
+        f'Manage this order: {getattr(settings, "SITE_URL", "")}/admin/shop/order/',
+    ]
+    _send_transactional_email(
+        subject=f'[New Order] {order.order_id} — Rs. {order.total}',
+        message='\n'.join(lines),
+        to_email=_shop_alert_recipient(),
+    )
+
+
+def _send_shop_booking_alert_email(booking):
+    """Internal alert to the shop inbox whenever a service is booked."""
+    lines = [
+        f'New service booking {booking.booking_id} has just been made on the website.',
+        '',
+        f'Customer: {booking.name or "—"}',
+        f'Phone: {booking.phone or "—"}',
+        f'Email: {booking.email or "—"}',
+        '',
+        f'Service: {booking.service}',
+        f'Date: {booking.date}',
+        f'Time slot: {booking.slot}',
+    ]
+    if booking.desc:
+        lines.append(f'Issue: {booking.desc}')
+    if booking.promo_code:
+        lines.append(f'Promo: {booking.promo_code} (-Rs. {booking.discount_applied})')
+    lines += [
+        '',
+        f'Manage bookings: {getattr(settings, "SITE_URL", "")}/admin/shop/servicebooking/',
+    ]
+    _send_transactional_email(
+        subject=f'[New Booking] {booking.booking_id} — {booking.service} on {booking.date}',
+        message='\n'.join(lines),
+        to_email=_shop_alert_recipient(),
+    )
+
+
 def _send_service_booking_confirmation_email(booking):
     shop_name = getattr(settings, 'SHOP_NAME', 'Jalaram Computers')
     shop_email = getattr(settings, 'SHOP_EMAIL', 'support@jalaramcomputers.com')
@@ -496,6 +558,7 @@ def orders_collection(request):
     fields = order_from_frontend(data, user=user)
     order = Order.objects.create(**fields)
     _send_order_confirmation_email(order)
+    _send_shop_order_alert_email(order)
 
     # Let guest users view this order on the confirmation page within this session.
     recent = request.session.get('recent_order_ids', [])
@@ -574,6 +637,7 @@ def service_bookings_create(request):
     fields = service_booking_from_frontend(data)
     obj = ServiceBooking.objects.create(**fields)
     _send_service_booking_confirmation_email(obj)
+    _send_shop_booking_alert_email(obj)
     return JsonResponse({'ok': True, 'booking': obj.to_frontend()})
 
 
