@@ -12,6 +12,15 @@ def _csv_env(name, default=''):
     return [x.strip() for x in os.environ.get(name, default).split(',') if x.strip()]
 
 
+def _int_env(name, default):
+    # Vercel (and some other hosts) keep a variable set with an empty string
+    # rather than omitting it when its field is left blank in the dashboard,
+    # so `os.environ.get(name, default)` alone would return '' instead of
+    # falling back to `default`.
+    value = os.environ.get(name, '').strip()
+    return int(value) if value else default
+
+
 def _host_from_url(url):
     if not url:
         return None
@@ -40,6 +49,8 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-dev-only-chang
 DEBUG = os.environ.get('DEBUG', 'true').lower() in ('1', 'true', 'yes')
 
 RAILWAY_PUBLIC_DOMAIN = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '').strip()
+VERCEL_URL = os.environ.get('VERCEL_URL', '').strip()
+ON_VERCEL = bool(os.environ.get('VERCEL'))
 ALLOWED_HOSTS = _csv_env('ALLOWED_HOSTS', 'localhost,127.0.0.1')
 _site_host = _host_from_url(os.environ.get('SITE_URL', ''))
 if _site_host:
@@ -48,6 +59,10 @@ if RAILWAY_PUBLIC_DOMAIN:
     ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
 if os.environ.get('RAILWAY_ENVIRONMENT'):
     ALLOWED_HOSTS.append('.railway.app')
+if VERCEL_URL:
+    ALLOWED_HOSTS.append(VERCEL_URL)
+if ON_VERCEL:
+    ALLOWED_HOSTS.append('.vercel.app')
 ALLOWED_HOSTS = list(dict.fromkeys(_expand_host_aliases(ALLOWED_HOSTS)))
 
 INSTALLED_APPS = [
@@ -100,17 +115,32 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# PostgreSQL via DATABASE_URL (Railway injects this when Postgres is linked)
+# PostgreSQL via DATABASE_URL (Railway injects this; on Vercel, point it at
+# your Supabase connection string — use the *pooled* (pgbouncer, port 6543)
+# string, not the direct one, since each serverless invocation opens a fresh
+# connection and Postgres has a low direct-connection limit).
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 _on_railway = bool(os.environ.get('RAILWAY_ENVIRONMENT') or os.environ.get('RAILWAY_PUBLIC_DOMAIN'))
+_using_pooler = 'pgbouncer=true' in DATABASE_URL or ':6543' in DATABASE_URL
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
-            conn_max_age=600,
+            # Serverless invocations don't share a process long enough for
+            # pooled connections to help, and pgbouncer manages pooling itself.
+            conn_max_age=0 if (ON_VERCEL or _using_pooler) else 600,
             conn_health_checks=True,
         )
     }
+    if _using_pooler:
+        # Transaction-mode pgbouncer (Supabase's pooler) doesn't support
+        # server-side cursors — without this, `.iterator()` and large
+        # querysets raise errors.
+        DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+        # `?pgbouncer=true` in the URL is a hint for other clients (e.g.
+        # Prisma); psycopg2 doesn't accept it as a connect() kwarg and would
+        # raise "invalid connection option" if it's left in OPTIONS.
+        DATABASES['default'].get('OPTIONS', {}).pop('pgbouncer', None)
 elif os.environ.get('USE_SQLITE', '').lower() in ('1', 'true', 'yes'):
     DATABASES = {
         'default': {
@@ -118,10 +148,10 @@ elif os.environ.get('USE_SQLITE', '').lower() in ('1', 'true', 'yes'):
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
-elif _on_railway:
+elif _on_railway or ON_VERCEL:
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured(
-        'DATABASE_URL is required on Railway. Add a PostgreSQL database and link DATABASE_URL to this service.'
+        'DATABASE_URL is required. Add a PostgreSQL database (e.g. Supabase) and set DATABASE_URL.'
     )
 else:
     DATABASES = {
@@ -182,12 +212,18 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Site / email settings
 SITE_URL = os.environ.get('SITE_URL') or (
-    f'https://{RAILWAY_PUBLIC_DOMAIN}' if RAILWAY_PUBLIC_DOMAIN else 'http://localhost:8000'
+    f'https://{RAILWAY_PUBLIC_DOMAIN}' if RAILWAY_PUBLIC_DOMAIN
+    else f'https://{VERCEL_URL}' if VERCEL_URL
+    else 'http://localhost:8000'
 )
 
 _csrf_origins = _csv_env('CSRF_TRUSTED_ORIGINS')
 if RAILWAY_PUBLIC_DOMAIN:
     _csrf_origins.append(f'https://{RAILWAY_PUBLIC_DOMAIN}')
+if VERCEL_URL:
+    _csrf_origins.append(f'https://{VERCEL_URL}')
+if ON_VERCEL:
+    _csrf_origins.append('https://*.vercel.app')
 for host in ALLOWED_HOSTS:
     if host.startswith('.') or host in ('localhost', '127.0.0.1', 'testserver'):
         continue
@@ -213,7 +249,7 @@ SERVICE_PROMO_CODES: dict = {
 # Google Workspace app passwords. SMTP_SECURE=true: implicit SSL on port 465.
 _smtp_secure = os.environ.get('SMTP_SECURE', 'false').lower() in ('1', 'true', 'yes')
 EMAIL_HOST = os.environ.get('SMTP_HOST', '')
-EMAIL_PORT = int(os.environ.get('SMTP_PORT', '465' if _smtp_secure else '587'))
+EMAIL_PORT = _int_env('SMTP_PORT', 465 if _smtp_secure else 587)
 EMAIL_USE_SSL = _smtp_secure
 EMAIL_USE_TLS = not _smtp_secure
 EMAIL_HOST_USER = os.environ.get('SMTP_USER', '')
@@ -221,7 +257,7 @@ EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASS', '')
 DEFAULT_FROM_EMAIL = os.environ.get('MAIL_FROM', EMAIL_HOST_USER or 'noreply@jalaramcomputers.com')
 # Without this, an unreachable/misconfigured SMTP host hangs the connect() call
 # indefinitely — order/booking requests would hang instead of failing fast.
-EMAIL_TIMEOUT = int(os.environ.get('SMTP_TIMEOUT', '10'))
+EMAIL_TIMEOUT = _int_env('SMTP_TIMEOUT', 10)
 
 # Brevo HTTPS email API — use this on Railway, which blocks outbound SMTP
 # ports on some plans ("Network is unreachable"). Free at brevo.com: verify

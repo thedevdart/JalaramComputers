@@ -1,9 +1,10 @@
 """HTTPS email delivery via the Brevo API (api.brevo.com).
 
-Railway blocks outbound SMTP ports (25/465/587) on some plans, which shows
-up as "OSError: [Errno 101] Network is unreachable" when Django tries to
-reach smtp.gmail.com. Brevo's REST API runs over HTTPS :443, which is never
-blocked. Activated by setting BREVO_API_KEY (see config/settings.py);
+Some hosts (Railway on certain plans, and serverless platforms like Vercel)
+block or don't reliably support outbound SMTP ports (25/465/587), which shows
+up as "OSError: [Errno 101] Network is unreachable" or a timeout when Django
+tries to reach smtp.gmail.com. Brevo's REST API runs over HTTPS :443, which
+always works. Activated by setting BREVO_API_KEY (see config/settings.py);
 without the key, Django's normal SMTP backend stays in use.
 """
 import json

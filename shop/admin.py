@@ -240,7 +240,7 @@ def email_test_view(request):
         messages.error(
             request,
             'Email is not configured — missing: ' + ', '.join(missing) +
-            '. Add them (or BREVO_API_KEY) in Railway → your service → Variables, then redeploy.',
+            '. Add them (or BREVO_API_KEY) in Vercel → Project → Settings → Environment Variables, then redeploy.',
         )
     else:
         try:
@@ -272,7 +272,7 @@ def email_test_view(request):
                     hint = (
                         ' — HINT: the key looks right but Brevo rejected it. It may have been '
                         'regenerated (copy the current value), truncated on paste, or have stray '
-                        'quotes/spaces in the Railway variable.'
+                        'quotes/spaces in the Vercel environment variable.'
                     )
             messages.error(
                 request,

@@ -13,8 +13,10 @@ urlpatterns = [
 
 # Serve uploaded media (product images/videos) when Cloudinary is not used.
 # In production this serves from the app container: files survive until the
-# next deploy (Railway's disk is ephemeral) — set CLOUDINARY_URL for durable
-# storage. Without this route, non-Cloudinary uploads 404 when DEBUG is off.
+# next deploy (the container's disk is ephemeral on Railway, and Vercel's
+# serverless filesystem is read-only at request time — CLOUDINARY_URL is
+# required on Vercel). Without this route, non-Cloudinary uploads 404 when
+# DEBUG is off.
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 else:

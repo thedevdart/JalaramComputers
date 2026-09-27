@@ -50,53 +50,53 @@ $env:USE_SQLITE="true"; python manage.py migrate; python manage.py ensure_admin;
 | `SMTP_*`, `MAIL_FROM` | newsletter email (optional) |
 | `CSRF_TRUSTED_ORIGINS` | comma-separated https origins (production) |
 
-## Railway deploy (one-click)
+## Vercel + Supabase deploy
 
-This repo includes `railway.toml`, `Procfile`, `runtime.txt`, and auto-detection of
-`DATABASE_URL` / `RAILWAY_PUBLIC_DOMAIN`. Nixpacks auto-detects Python from
-`requirements.txt` — do not add a custom `nixpacks.toml` unless you know what
-you are doing (it can break `pip`).
+The app runs on Vercel as a Python (WSGI) serverless function — see
+`vercel.json` and `api/index.py`. `/assets/*` is served directly as static
+files by Vercel's CDN (see `vercel.json` routes), bypassing Django/WhiteNoise
+entirely for those requests. Supabase provides the Postgres database.
+
+**Important serverless constraints:**
+- The filesystem is read-only at request time, so `CLOUDINARY_URL` is
+  **required** — there's no local-disk fallback for uploads like on a VM.
+- There's no long-running process to run `migrate`/`ensure_admin` on deploy
+  (unlike Railway's start script). Run those manually against the Supabase
+  database instead (see step 5).
+- Use Supabase's **pooled** connection string (port 6543), not the direct one
+  — each function invocation opens a fresh DB connection, and Postgres has a
+  low direct-connection limit.
 
 ### Steps
 
-1. **New project** on [Railway](https://railway.app) → **Deploy from GitHub** → select this repo → branch `main`.
-2. **Add PostgreSQL** — Railway dashboard → **+ New** → **Database** → **PostgreSQL**.
-3. **Link database** — open your **web service** → **Variables** → **+ New Variable** → **Add Reference** → select Postgres service → `DATABASE_URL`.
-4. **Set variables** (required — deploy will fail without these):
+1. **Create a Supabase project** at [supabase.com](https://supabase.com) → note the database password you set.
+2. **Get the connection string** — Project Settings → Database → Connection string → **Transaction** pooler mode, port `6543`. It looks like:
+   ```
+   postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
+   ```
+3. **New project** on [Vercel](https://vercel.com) → **Import** this repo → framework preset **Other** (Vercel will use `vercel.json`).
+4. **Set environment variables** — Project → Settings → Environment Variables. See [`.env.vercel.example`](.env.vercel.example) for the full list; required ones:
 
    | Variable | Value |
    | --- | --- |
+   | `DATABASE_URL` | the Supabase pooled connection string from step 2 |
    | `DEBUG` | `false` |
    | `DJANGO_SECRET_KEY` | long random string (50+ chars) |
+   | `CLOUDINARY_URL` | from your Cloudinary dashboard — required, see above |
 
-   Railway auto-sets `RAILWAY_PUBLIC_DOMAIN`, `PORT`, and `DATABASE_URL` when Postgres is linked.
+   Vercel auto-sets `VERCEL_URL`, which `config/settings.py` adds to `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` automatically.
 
-5. **Deploy** — on each deploy the start script runs `migrate`, `collectstatic`, then Gunicorn.
-
-6. **Create admin** — either set Railway variables and redeploy:
-
-   | Variable | Value |
-   | --- | --- |
-   | `ADMIN_USERNAME` | `jcowner` |
-   | `ADMIN_EMAIL` | contact email (optional, not used to sign in) |
-   | `ADMIN_PASSWORD` | your admin password |
-
-   The start script runs `ensure_admin` automatically when `ADMIN_PASSWORD` is set. Only one superuser is kept (`jcowner` by default); any others are demoted.
-
-   **Or** run once in the Railway shell (must use the Nixpacks venv — plain `python` has no Django):
-
+5. **Run migrations + create admin** — from your machine, pointed at Supabase:
    ```bash
-   export PATH="/opt/venv/bin:$PATH"
+   pip install -r requirements.txt
+   $env:DATABASE_URL="<the Supabase pooled connection string>"   # PowerShell; use export on bash
+   python manage.py migrate
    python manage.py ensure_admin --username jcowner --password 'your-password'
    ```
+   Re-run `migrate` this way after any deploy that adds new migrations.
+6. **Deploy** — push to `main` (or click Deploy in the Vercel dashboard).
 
-   One-liner without exporting PATH:
-
-   ```bash
-   /opt/venv/bin/python manage.py ensure_admin --username jcowner --password 'your-password'
-   ```
-
-Open the generated `*.up.railway.app` URL. Admin → `/admin`.
+Open the generated `*.vercel.app` URL, or your custom domain once attached. Admin → `/admin`.
 
 ## Google Sign-In (customer accounts)
 
@@ -109,7 +109,7 @@ Customers can sign up or sign in with Google on `/account`. Admin login at `/adm
    - `http://localhost:8000` (local dev)
    - `https://www.jalaramcomputers.com`
    - `https://jalaramcomputers.com`
-   - Your Railway URL, e.g. `https://your-app.up.railway.app`
+   - Your Vercel URL, e.g. `https://your-app.vercel.app`
 5. **Authorized redirect URIs** (required for mobile sign-in):
    - `http://localhost:8000/account/google/callback/`
    - `https://www.jalaramcomputers.com/account/google/callback/`
@@ -119,7 +119,7 @@ Customers can sign up or sign in with Google on `/account`. Admin login at `/adm
    - `GOOGLE_OAUTH_CLIENT_ID` — ends in `.apps.googleusercontent.com`
    - `GOOGLE_OAUTH_CLIENT_SECRET` — from Google Cloud Credentials (required for sign-in)
    - Local: add both to `.env`
-   - Railway: add both under Variables and redeploy
+   - Vercel: add both under Settings → Environment Variables and redeploy
 8. **Publish the app** (Audience → Publish app) so any Google user can sign in.
 
 If either Google variable is missing, email/password auth still works; the Google button is hidden.
